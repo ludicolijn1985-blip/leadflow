@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  FREE
+  PRO
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  passwordHash String
+  role         Role       @default(FREE)
+  referralCode String     @unique
+  referredBy   String?
+  stripeCustomerId String? @unique
+  createdAt    DateTime   @default(now())
+  referrer     User?      @relation("UserReferrals", fields: [referredBy], references: [id])
+  referrals    User[]     @relation("UserReferrals")
+  leads        Lead[]
+  campaigns    Campaign[]
+}
+
+model Lead {
+  id     String @id @default(cuid())
+  userId String
+  name   String
+  email  String
+  status String @default("NEW")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Campaign {
+  id      String @id @default(cuid())
+  userId  String
+  name    String
+  subject String
+  body    String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model WebhookEvent {
+  id        String   @id
+  createdAt DateTime @default(now())
+}
